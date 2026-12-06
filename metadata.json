@@ -1,0 +1,6 @@
+{
+  "name": "Mind Place — Spatial Investigation & Knowledge Engine",
+  "description": "An Alan Wake 2-inspired 3D Mind Place for storing, categorizing, linking, and visually exploring technical courses and study notes with AI-assisted cross-course discovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

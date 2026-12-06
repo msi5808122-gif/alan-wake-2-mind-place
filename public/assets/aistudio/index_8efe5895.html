@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MIND PLACE // Tactical Knowledge Engine & Linux+ Dossier</title>
+
+  <!-- Offline Local Three.js Libraries -->
+  <script src="./three.min.js"></script>
+  <script src="./OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-void: #050403;
+      --panel-bg: rgba(14, 11, 9, 0.94);
+      --panel-border: rgba(212, 163, 115, 0.28);
+      --amber-glow: #e89e43;
+      --red-cord: #b82b2b;
+      --gold-truth: #d4af37;
+      --terminal-green: #33ff33;
+      --text-main: #f0e6d6;
+      --text-dim: #998b7c;
+      --font-mono: 'Courier Prime', Consolas, Monaco, monospace;
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body, html {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background-color: var(--bg-void);
+      font-family: var(--font-ui);
+      color: var(--text-main);
+    }
+
+    #webgl-container { position: absolute; inset: 0; z-index: 1; }
+
+    /* Cinematic Vignette */
+    .vignette-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      background: radial-gradient(circle at 50% 45%, transparent 35%, rgba(6,4,3,0.5) 75%, rgba(2,1,1,0.98) 100%);
+      box-shadow: inset 0 0 120px rgba(0,0,0,0.85);
+    }
+
+    /* Top HUD Navigation */
+    .hud-header {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 32px;
+      background: linear-gradient(to bottom, rgba(5,4,4,0.95) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .brand-group { pointer-events: auto; }
+    .brand-badge {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 2.5px;
+      color: var(--amber-glow); text-transform: uppercase;
+      display: flex; align-items: center; gap: 8px; font-weight: bold;
+    }
+    .brand-badge::before {
+      content: ''; width: 8px; height: 8px; background: var(--red-cord);
+      border-radius: 50%; box-shadow: 0 0 8px var(--red-cord);
+    }
+    .brand-title { font-size: 19px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #fff; margin-top: 2px; }
+
+    .nav-controls { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+
+    .btn-nav, .btn-action {
+      background: rgba(24, 18, 14, 0.85); border: 1px solid var(--panel-border);
+      color: var(--text-main); padding: 7px 14px; font-size: 11px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border-radius: 2px;
+      transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-mono); backdrop-filter: blur(8px);
+    }
+    .btn-nav:hover, .btn-action:hover { background: rgba(232, 158, 67, 0.2); border-color: var(--amber-glow); color: #fff; }
+    .btn-nav.active { background: var(--amber-glow); border-color: var(--amber-glow); color: #0d0a08; font-weight: bold; box-shadow: 0 0 16px rgba(232, 158, 67, 0.4); }
+    .btn-action.primary { background: var(--red-cord); border-color: #d84545; color: #fff; }
+    .btn-action.primary:hover { background: #d84545; box-shadow: 0 0 16px rgba(184, 43, 43, 0.6); }
+
+    /* Bottom HUD */
+    .hud-footer {
+      position: absolute; bottom: 20px; left: 32px; z-index: 10;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+      pointer-events: none; display: flex; gap: 16px;
+    }
+
+    .crosshair-hint {
+      position: absolute; bottom: 20px; right: 32px; z-index: 10;
+      font-family: var(--font-mono); font-size: 11px; color: var(--amber-glow);
+      pointer-events: none; background: rgba(18, 14, 12, 0.85); padding: 6px 14px;
+      border: 1px solid var(--panel-border); backdrop-filter: blur(6px);
+    }
+
+    /* Split-Pane Book Dossier & Interactive Terminal Reader */
+    .reader-modal {
+      position: absolute; inset: 0; background: rgba(4, 3, 2, 0.92);
+      backdrop-filter: blur(14px); z-index: 70; display: flex; align-items: center; justify-content: center;
+      padding: 30px; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    .reader-modal.open { opacity: 1; pointer-events: auto; }
+
+    .reader-window {
+      width: 1120px; max-width: 95vw; height: 86vh; background: #13100e;
+      border: 1px solid var(--amber-glow); box-shadow: 0 25px 80px rgba(0,0,0,0.95);
+      display: flex; flex-direction: column; border-radius: 3px; overflow: hidden;
+    }
+
+    .reader-header {
+      padding: 16px 24px; background: rgba(22, 17, 13, 0.95);
+      border-bottom: 1px solid var(--panel-border); display: flex;
+      justify-content: space-between; align-items: center;
+    }
+
+    .reader-body { display: flex; flex: 1; overflow: hidden; }
+
+    /* Table of Contents Sidebar */
+    .reader-sidebar {
+      width: 320px; background: rgba(17, 13, 10, 0.85);
+      border-right: 1px solid var(--panel-border); display: flex; flex-direction: column;
+    }
+    .reader-notes-list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+
+    .note-item-btn {
+      padding: 12px 14px; background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid transparent;
+      cursor: pointer; transition: all 0.2s; border-radius: 2px;
+    }
+    .note-item-btn:hover, .note-item-btn.active { background: rgba(232, 158, 67, 0.15); border-color: var(--amber-glow); }
+    .note-item-btn.active { border-left-color: var(--amber-glow); }
+
+    /* Content & Terminal Pane */
+    .reader-content-pane {
+      flex: 1; padding: 32px 42px; overflow-y: auto; background: #100d0b;
+      display: flex; flex-direction: column;
+    }
+
+    .markdown-body {
+      font-size: 14.5px; line-height: 1.8; color: #dfd7cc; font-family: var(--font-ui);
+    }
+    .markdown-body h1 { font-size: 24px; color: #fff; margin-bottom: 12px; font-weight: 700; border-bottom: 1px solid var(--panel-border); padding-bottom: 8px; }
+    .markdown-body h2 { font-size: 18px; color: var(--amber-glow); margin: 20px 0 10px 0; }
+    .markdown-body p { margin-bottom: 14px; }
+    .markdown-body ul { margin: 8px 0 16px 24px; }
+    .markdown-body li { margin-bottom: 6px; }
+    .markdown-body code {
+      font-family: var(--font-mono); background: rgba(255,255,255,0.08);
+      padding: 2px 7px; border-radius: 2px; color: var(--amber-glow); font-size: 13px;
+    }
+    .markdown-body blockquote {
+      border-left: 3px solid var(--amber-glow); padding: 8px 16px; margin: 16px 0;
+      background: rgba(255,255,255,0.03); font-style: italic; color: #eee;
+    }
+
+    /* Embedded Interactive Linux Terminal Emulator */
+    .embedded-terminal {
+      background: #09090a; border: 1px solid rgba(51, 255, 51, 0.3);
+      border-radius: 3px; margin: 18px 0; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+    .terminal-titlebar {
+      background: #18191c; padding: 6px 12px; display: flex; justify-content: space-between;
+      align-items: center; font-family: var(--font-mono); font-size: 11px; color: #777;
+    }
+    .terminal-screen {
+      padding: 14px; font-family: var(--font-mono); font-size: 12.5px;
+      color: var(--terminal-green); line-height: 1.6; min-height: 120px;
+    }
+    .terminal-input-row {
+      display: flex; gap: 8px; align-items: center; padding: 8px 14px;
+      background: #0f1012; border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .terminal-input-row input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: #fff; font-family: var(--font-mono); font-size: 12.5px;
+    }
+
+    /* Slide-out Dossier Drawer */
+    .dossier-drawer {
+      position: absolute; top: 0; right: -540px; width: 490px; max-width: 90vw; height: 100%;
+      background: var(--panel-bg); border-left: 1px solid var(--panel-border); z-index: 50;
+      padding: 38px 32px; display: flex; flex-direction: column;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: -20px 0 60px rgba(0,0,0,0.9);
+      overflow-y: auto; backdrop-filter: blur(12px);
+    }
+    .dossier-drawer.open { right: 0; }
+    .dossier-tag { font-family: var(--font-mono); font-size: 11px; color: var(--red-cord); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+    .dossier-title { font-size: 22px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 14px; }
+    .dossier-content {
+      font-size: 14px; line-height: 1.8; color: #dfd7cc; white-space: pre-wrap;
+      flex: 1; margin-bottom: 24px; background: rgba(0, 0, 0, 0.45); padding: 18px;
+      border-left: 3px solid var(--amber-glow); font-family: var(--font-mono);
+    }
+
+    /* Modal Styling */
+    .modal-overlay {
+      position: absolute; inset: 0; background: rgba(4, 3, 2, 0.85);
+      z-index: 80; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s; backdrop-filter: blur(8px);
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-window {
+      width: 530px; max-width: 90vw; background: #15110e; border: 1px solid var(--amber-glow);
+      padding: 30px; box-shadow: 0 25px 70px rgba(0,0,0,0.95); border-radius: 3px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 11px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; font-family: var(--font-mono); }
+    .form-control {
+      width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16);
+      color: #fff; padding: 10px 12px; font-family: inherit; font-size: 13px; outline: none; border-radius: 2px;
+    }
+    .form-control:focus { border-color: var(--amber-glow); background: rgba(255,255,255,0.08); }
+    textarea.form-control { min-height: 110px; resize: vertical; font-family: var(--font-mono); }
+
+    /* Notification Toast */
+    .notif-toast {
+      position: absolute; top: 25px; left: 50%; transform: translateX(-50%) translateY(-100px);
+      background: #18120e; border: 1px solid var(--amber-glow); color: var(--text-main);
+      padding: 9px 22px; font-size: 11.5px; font-family: var(--font-mono);
+      z-index: 120; transition: transform 0.3s; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+    .notif-toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="webgl-container"></div>
+  <div class="vignette-overlay"></div>
+  <div class="notif-toast" id="notifToast">NOTIFICATION</div>
+
+  <!-- Top HUD Navigation -->
+  <header class="hud-header">
+    <div class="brand-group">
+      <div class="brand-badge">FEDERAL INVESTIGATION // MIND PLACE</div>
+      <div class="brand-title">EVIDENCE ARCHITECTURE // SAGA ANDERSON</div>
+    </div>
+
+    <nav class="nav-controls">
+      <button class="btn-nav active" id="btn-view-room" onclick="switchView('room')">1: Room</button>
+      <button class="btn-nav" id="btn-view-board" onclick="switchView('board')">2: Case Board</button>
+      <button class="btn-nav" id="btn-view-books" onclick="switchView('bookshelf')">3: Library</button>
+      <button class="btn-nav" id="btn-view-desk" onclick="switchView('desk')">4: Desk</button>
+      <button class="btn-action primary" onclick="openNewBookModal()">+ New Volume</button>
+      <button class="btn-action" onclick="exportVaultJSON()">Export Vault</button>
+    </nav>
+  </header>
+
+  <!-- Bottom HUD Status -->
+  <footer class="hud-footer">
+    <span id="shelfStats">ACTIVE VOLUMES: 0 | PINNED EVIDENCE: 0</span>
+    <span style="color: #776a5d;">● 60 FPS OPTIMIZED ENGINE</span>
+  </footer>
+
+  <div class="crosshair-hint" id="inspectHint">CLICK SHELF VOLUMES TO OPEN DOSSIER | DRAG OR CLICK PINS</div>
+
+  <!-- Interactive Split-Pane Book Dossier & Terminal Modal -->
+  <div class="reader-modal" id="readerModal">
+    <div class="reader-window">
+      <div class="reader-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span id="readerColorIndicator" style="width: 12px; height: 12px; border-radius: 2px;"></span>
+          <span style="font-size: 16px; font-weight: bold; color: #fff; font-family: var(--font-mono);" id="readerFolderTitle">VOLUME TITLE</span>
+          <span style="font-size: 11px; background: rgba(255,255,255,0.08); padding: 3px 8px; border-radius: 2px; color: var(--amber-glow); font-family: var(--font-mono);" id="readerFolderCategory">CATEGORY</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-action primary" onclick="pinCurrentNoteToBoard()">📌 Pin Chapter to Board</button>
+          <button class="btn-action" onclick="closeReaderModal()">Back to Shelf [ESC]</button>
+        </div>
+      </div>
+
+      <div class="reader-body">
+        <!-- Sidebar: Table of Chapters -->
+        <div class="reader-sidebar">
+          <div style="padding: 12px; border-bottom: 1px solid var(--panel-border);">
+            <button class="btn-action" style="width: 100%; justify-content: center;" onclick="addNewChapterToCurrentBook()">+ Add Chapter</button>
+          </div>
+          <div class="reader-notes-list" id="readerNotesList"></div>
+        </div>
+
+        <!-- Content & Terminal Pane -->
+        <div class="reader-content-pane">
+          <div class="markdown-body" id="readerMarkdownView"></div>
+
+          <!-- Integrated Interactive Linux Terminal Emulator -->
+          <div class="embedded-terminal">
+            <div class="terminal-titlebar">
+              <span>bash — root@linux-lab:~</span>
+              <span>x86_64 // XK0-005 Sandbox</span>
+            </div>
+            <div class="terminal-screen" id="terminalOutput">
+Type a Linux command (e.g., 'uname -r', 'lsmod', 'systemctl status', 'ls -la /etc') and press Enter:
+            </div>
+            <div class="terminal-input-row">
+              <span style="color: #33ff33; font-family: var(--font-mono); font-size: 12.5px;">root@linux-lab:~#</span>
+              <input type="text" id="terminalInput" placeholder="run command..." onkeydown="handleTerminalCommand(event)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-out Card Dossier Drawer -->
+  <aside class="dossier-drawer" id="dossierDrawer">
+    <div class="dossier-tag">EVIDENCE // LOGGED CLUE</div>
+    <h2 class="dossier-title" id="dossierTitle">Title</h2>
+    <div class="dossier-content" id="dossierBody">...</div>
+    <div style="display:flex; gap:10px; margin-top: auto;">
+      <button class="btn-action primary" onclick="closeDossier()">Close File</button>
+      <button class="btn-action" onclick="deleteCurrentPin()" style="color:#f87171; border-color:rgba(248,113,113,0.4);">Discard Card</button>
+    </div>
+  </aside>
+
+  <!-- Create New Volume Modal -->
+  <div class="modal-overlay" id="newBookModal">
+    <div class="modal-window">
+      <div class="brand-badge" style="margin-bottom:8px;">ARCHIVE REGISTRY</div>
+      <h3 style="font-size:17px; margin-bottom:16px; text-transform:uppercase;">Forge New Library Volume</h3>
+
+      <div class="form-group">
+        <label>Volume Title (Embossed on Book Spine)</label>
+        <input type="text" id="newBookTitle" class="form-control" placeholder="e.g. KUBERNETES CKA MASTERY" maxlength="28">
+      </div>
+
+      <div class="form-group">
+        <label>Domain Category</label>
+        <input type="text" id="newBookCategory" class="form-control" placeholder="e.g. CLOUD ARCHITECTURE" maxlength="24">
+      </div>
+
+      <div class="form-group">
+        <label>Leather Spine Tint</label>
+        <select id="newBookColor" class="form-control">
+          <option value="#1c3d5a">Terminal Navy (#1c3d5a)</option>
+          <option value="#782323">Forensic Crimson (#782323)</option>
+          <option value="#1f4d2b">Federal Forest Green (#1f4d2b)</option>
+          <option value="#593b21">Classic Cognac Leather (#593b21)</option>
+          <option value="#442a59">Occult Obsidian Violet (#442a59)</option>
+        </select>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+        <button class="btn-action" onclick="closeNewBookModal()">Cancel</button>
+        <button class="btn-action primary" onclick="submitCreateBook()">Place Volume on Shelf</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. DATA SCHEMA: COMPTIA LINUX+ (XK0-005) MASTER SEED
+    // ========================================================
+    const LINUX_PLUS_SEED = {
+      books: [
+        {
+          id: "book_linux_plus",
+          title: "COMPTIA LINUX+ [XK0-005]",
+          category: "SYSTEMS & KERNEL ARCHITECTURE",
+          color: "#1c3d5a",
+          chapters: [
+            {
+              id: "chap_kernel",
+              title: "1. Linux Kernel & Hardware Modules",
+              content: `# 1. Linux Kernel & Hardware Modules
+
+The Linux kernel is a monolithic core with modular extension capabilities.
+
+### Key Kernel Management Commands:
+- \`uname -r\` : Print current running kernel release.
+- \`lsmod\` : Format and display currently loaded loadable kernel modules (LKMs).
+- \`modprobe <module>\` : Intelligently insert or remove modules with automatic dependency resolution.
+- \`modinfo <module>\` : Examine module parameters, author, and license.
+
+> **Production Rule:** Never edit \`/proc\` or \`/sys\` directly with static text editors. Use \`sysctl -w\` or modify \`/etc/sysctl.conf\` for persistent kernel tuning.`,
+              terminalDemo: "uname -r"
+            },
+            {
+              id: "chap_storage",
+              title: "2. Storage, LVM & Filesystems",
+              content: `# 2. Storage, LVM & Filesystem Hierarchy
+
+Linux manages block storage devices through abstraction layers.
+
+### Logical Volume Manager (LVM) Hierarchy:
+1. **PV (Physical Volumes):** Raw disk partitions initialized via \`pvcreate /dev/sdb1\`.
+2. **VG (Volume Groups):** Storage pools aggregated with \`vgcreate vg_data /dev/sdb1\`.
+3. **LV (Logical Volumes):** Virtual slices carved with \`lvcreate -L 50G -n lv_app vg_data\`.
+
+### Filesystems & Mounts:
+- **ext4 vs XFS:** XFS is high-performance 64-bit journaling default on RHEL; cannot be shrunk offline.
+- \`/etc/fstab\` fields: \`[Device UUID] [Mount Point] [Type] [Options] [Dump] [FSCK Pass]\`.`,
+              terminalDemo: "ls -la /etc/fstab"
+            },
+            {
+              id: "chap_systemd",
+              title: "3. Systemd & Process Management",
+              content: `# 3. Systemd & Process Architecture
+
+Systemd is the first userspace process (\`PID 1\`) replacing legacy SysV init.
+
+### Systemctl Operational Matrix:
+- \`systemctl status sshd\` : Query service state, PID, memory consumption, and journal logs.
+- \`systemctl enable --now nginx\` : Atomically create symlink in \`/etc/systemd/system/\` and trigger daemon launch.
+- \`systemctl daemon-reload\` : Rescan and recompile in-memory unit dependency graphs.
+
+### Process States:
+- \`R\` (Running/Runnable)
+- \`S\` (Interruptible Sleep)
+- \`D\` (Uninterruptible Sleep / I/O wait)
+- \`Z\` (Zombie / Defunct)`,
+              terminalDemo: "systemctl status sshd"
+            },
+            {
+              id: "chap_permissions",
+              title: "4. Permissions, SUID & DAC Security",
+              content: `# 4. Permissions, SUID & Discretionary Access Control
+
+Linux uses POSIX Discretionary Access Control (DAC) with octal notation (r=4, w=2, x=1).
+
+### Special Permission Bits:
+- **SUID (Octal 4000 / \`-rwsr-xr-x\`):** Executes binary with file owner privileges (e.g., \`/usr/bin/passwd\`).
+- **SGID (Octal 2000 / \`-rwxr-sr-x\`):** New files inherit parent group ownership.
+- **Sticky Bit (Octal 1000 / \`drwxrwxrwt\`):** Restricts deletion in world-writable directories (\`/tmp\`) exclusively to file owners.`,
+              terminalDemo: "ls -ld /tmp"
+            }
+          ]
+        }
+      ],
+      // Pre-connected evidence pins on the corkboard showing conceptual relationship
+      pins: [
+        { id: "pin_1", chapterId: "chap_kernel", title: "Kernel LKMs & Modprobe", type: "key_insight", posX: -1.25, posY: 0.35, linksTo: ["pin_2"] },
+        { id: "pin_2", chapterId: "chap_storage", title: "LVM & Persistent Fstab", type: "clue", posX: -0.4, posY: 0.22, linksTo: ["pin_3"] },
+        { id: "pin_3", chapterId: "chap_systemd", title: "Systemd Unit Dependents", type: "question", posX: 0.55, posY: 0.38, linksTo: ["pin_4"] },
+        { id: "pin_4", chapterId: "chap_permissions", title: "SUID Privilege Escalation", type: "key_insight", posX: 0.35, posY: -0.25, linksTo: [] }
+      ]
+    };
+
+    let appStore = null;
+    try {
+      const saved = localStorage.getItem('saga_mindplace_linux_showcase_v1');
+      appStore = saved ? JSON.parse(saved) : LINUX_PLUS_SEED;
+    } catch(e) { appStore = LINUX_PLUS_SEED; }
+
+    function persistStore() {
+      localStorage.setItem('saga_mindplace_linux_showcase_v1', JSON.stringify(appStore));
+      updateStats();
+    }
+
+    function notify(text) {
+      const toast = document.getElementById('notifToast');
+      toast.innerText = text;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    // ========================================================
+    // 2. PROCEDURAL SOUNDSCAPE (WEB AUDIO SYNTHESIS)
+    // ========================================================
+    let audioReady = false;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function initAudio() {
+      if (audioReady) return;
+      audioReady = true;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      // Generative rain against cabin window (Filtered White Noise)
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+      const rain = audioCtx.createBufferSource();
+      rain.buffer = noiseBuffer;
+      rain.loop = true;
+
+      const rainFilter = audioCtx.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.setValueAtTime(340, audioCtx.currentTime);
+
+      const rainGain = audioCtx.createGain();
+      rainGain.gain.setValueAtTime(0.018, audioCtx.currentTime);
+
+      rain.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(audioCtx.destination);
+      rain.start();
+
+      // Atmospheric Deep Drone (55Hz Ground Wave)
+      const drone = audioCtx.createOscillator();
+      const droneGain = audioCtx.createGain();
+      drone.type = 'sine'; drone.frequency.setValueAtTime(55, audioCtx.currentTime);
+      droneGain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+      drone.connect(droneGain); droneGain.connect(audioCtx.destination);
+      drone.start();
+    }
+
+    window.addEventListener('pointerdown', initAudio, { once: true });
+
+    function playSfx(type) {
+      if (!audioReady || audioCtx.state === 'suspended') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+
+      if (type === 'pin') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(950, t);
+        osc.frequency.exponentialRampToValueAtTime(140, t + 0.06);
+        gain.gain.setValueAtTime(0.35, t);
+        gain.gain.exponentialRampToValueAtTime(0.01, t + 0.06);
+        osc.start(t); osc.stop(t + 0.06);
+      } else if (type === 'paper') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, t);
+        osc.frequency.linearRampToValueAtTime(90, t + 0.15);
+        gain.gain.setValueAtTime(0.15, t);
+        gain.gain.exponentialRampToValueAtTime(0.005, t + 0.15);
+        osc.start(t); osc.stop(t + 0.15);
+      }
+    }
+
+    // ========================================================
+    // 3. THREE.JS SCENE: MOODY PACIFIC NORTHWEST CHIAROSCURO
+    // ========================================================
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0e0a07, 0.075);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 40);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI / 2 + 0.02;
+
+    const VIEWS = {
+      room: { pos: new THREE.Vector3(0, 2.15, 4.4), target: new THREE.Vector3(0, 1.85, -0.6) },
+      board: { pos: new THREE.Vector3(0, 2.05, 0.72), target: new THREE.Vector3(0, 2.05, -1.9) },
+      bookshelf: { pos: new THREE.Vector3(1.7, 1.65, -0.6), target: new THREE.Vector3(3.2, 1.65, -0.6) },
+      desk: { pos: new THREE.Vector3(-1.75, 1.62, 0.35), target: new THREE.Vector3(-2.15, 0.95, -0.7) }
+    };
+
+    let targetCamPos = VIEWS.room.pos.clone();
+    let targetLookAt = VIEWS.room.target.clone();
+    camera.position.copy(VIEWS.room.pos);
+    controls.target.copy(VIEWS.room.target);
+
+    // Warm Ambient Cedar Fill
+    const ambientLight = new THREE.AmbientLight(0xffdfba, 1.15);
+    scene.add(ambientLight);
+
+    // Balanced Focused Board Spotlight (No blown-out white cheese!)
+    const keySpot = new THREE.SpotLight(0xfff2de, 1.6, 12, Math.PI / 3.4, 0.45, 1.2);
+    keySpot.position.set(0, 3.4, 1.0);
+    keySpot.target.position.set(0, 2.05, -1.9);
+    keySpot.castShadow = true;
+    keySpot.shadow.mapSize.width = 1024;
+    keySpot.shadow.mapSize.height = 1024;
+    scene.add(keySpot);
+    scene.add(keySpot.target);
+
+    // Cozy Tungsten Banker's Lamp (Shadow-free to guarantee 60fps)
+    const deskLamp = new THREE.PointLight(0xff9e3d, 3.2, 4.5, 1.4);
+    deskLamp.position.set(-2.1, 1.55, -0.6);
+    scene.add(deskLamp);
+
+    // Cool Pacific Northwest Moonlight (Chiaroscuro Contrast)
+    const moonLight = new THREE.DirectionalLight(0x38557a, 0.75);
+    moonLight.position.set(-5, 4, 2);
+    scene.add(moonLight);
+
+    // Floating Dust Motes (140 Points)
+    const dustCount = 140;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount * 3; i += 3) {
+      dustPos[i] = (Math.random() - 0.5) * 5.5;
+      dustPos[i + 1] = 0.5 + Math.random() * 2.8;
+      dustPos[i + 2] = (Math.random() - 0.5) * 5.5;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 32; pCanvas.height = 32;
+    const pCtx = pCanvas.getContext('2d');
+    const pGrad = pCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    pGrad.addColorStop(0, 'rgba(255, 230, 180, 0.85)');
+    pGrad.addColorStop(0.5, 'rgba(255, 200, 130, 0.3)');
+    pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    pCtx.fillStyle = pGrad; pCtx.fillRect(0, 0, 32, 32);
+
+    const dustMat = new THREE.PointsMaterial({
+      size: 0.045, map: new THREE.CanvasTexture(pCanvas),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55
+    });
+    const dustParticles = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustParticles);
+
+    // ========================================================
+    // 4. PROCEDURAL CANVASES (CEDAR WOOD & EARTHY NATURAL CORK)
+    // ========================================================
+    function createWoodTexture(dark = false) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = dark ? '#28170e' : '#452a1a';
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 350; i++) {
+        ctx.fillStyle = dark ? '#180e08' : '#573622';
+        ctx.globalAlpha = 0.12;
+        ctx.fillRect(0, Math.random() * 512, 512, 1 + Math.random() * 3);
+      }
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#0a0503';
+      for (let p = 0; p <= 8; p++) ctx.fillRect(0, p * 64, 512, 3);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // Deep Earthy Dark Brown Corkboard (Natural tone, NOT bright yellow!)
+    function createEarthyCorkTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#8f643e';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const flecks = ['#5c3d22', '#704c2c', '#a67b51', '#472d17', '#331d0d'];
+      for (let i = 0; i < 3500; i++) {
+        ctx.fillStyle = flecks[Math.floor(Math.random() * flecks.length)];
+        ctx.globalAlpha = 0.3 + Math.random() * 0.45;
+        ctx.beginPath();
+        ctx.arc(Math.random() * 512, Math.random() * 512, Math.random() * 2.2 + 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Gold-embossed Book Spine for Physical Library
+    function createBookSpineTexture(title, colorHex) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 512;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = colorHex || '#1c3d5a';
+      ctx.fillRect(0, 0, 128, 512);
+
+      // Leather grain
+      for (let i = 0; i < 300; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? '#000' : '#fff';
+        ctx.globalAlpha = 0.04;
+        ctx.fillRect(Math.random() * 128, Math.random() * 512, 2, 2);
+      }
+      ctx.globalAlpha = 1.0;
+
+      // Gold ribs
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(16, 26, 96, 5);
+      ctx.fillRect(16, 36, 96, 2);
+      ctx.fillRect(16, 470, 96, 2);
+      ctx.fillRect(16, 478, 96, 5);
+
+      // Spine title
+      ctx.save();
+      ctx.translate(64, 256);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 20px Consolas, monospace';
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillText(title.toUpperCase(), 1, 1);
+      ctx.fillStyle = '#f5d372';
+      ctx.fillText(title.toUpperCase(), 0, 0);
+      ctx.restore();
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Tactile Physical Polaroid Card
+    function createPolaroidTexture(title, type) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 310;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#f5efe3';
+      ctx.fillRect(0, 0, 256, 310);
+
+      // Photo vignette
+      ctx.fillStyle = '#1c1714';
+      ctx.fillRect(16, 16, 224, 185);
+
+      const grad = ctx.createRadialGradient(128, 105, 10, 128, 105, 115);
+      grad.addColorStop(0, '#534237'); grad.addColorStop(1, '#0c0a08');
+      ctx.fillStyle = grad;
+      ctx.fillRect(16, 16, 224, 185);
+
+      let tagColor = '#0984e3';
+      if (type === 'key_insight') tagColor = '#d63031';
+      if (type === 'question') tagColor = '#f1c40f';
+
+      ctx.fillStyle = tagColor;
+      ctx.font = 'bold 11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`[ ${type.toUpperCase().replace('_', ' ')} ]`, 128, 165);
+
+      ctx.strokeStyle = tagColor;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(128, 92, 34, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = tagColor;
+      ctx.font = 'bold 18px Consolas, monospace';
+      ctx.fillText('LINUX+', 128, 98);
+
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 12px Consolas, monospace';
+      ctx.fillStyle = '#1c1815';
+
+      const words = title.split(' ');
+      let line = ''; let y = 230;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        if (ctx.measureText(testLine).width > 220 && n > 0) {
+          ctx.fillText(line, 18, y);
+          line = words[n] + ' ';
+          y += 16;
+        } else line = testLine;
+      }
+      ctx.fillText(line, 18, y);
+
+      ctx.font = '9px Consolas, monospace';
+      ctx.fillStyle = '#7a7065';
+      ctx.fillText('XK0-005 // SYNOPSIS', 18, 296);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // ========================================================
+    // 5. CABIN ROOM, DESK & SHELVES
+    // ========================================================
+    const wallTex = createWoodTexture(false); wallTex.repeat.set(4, 2);
+    const floorTex = createWoodTexture(true); floorTex.repeat.set(6, 6);
+
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.5 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), floorMat);
+    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), wallMat);
+    ceiling.position.y = 3.6; ceiling.rotation.x = Math.PI / 2; scene.add(ceiling);
+
+    for (let b = -3; b <= 3; b += 1.5) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(8, 0.2, 0.25), wallMat);
+      beam.position.set(0, 3.5, b); scene.add(beam);
+    }
+
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), wallMat);
+    backWall.position.set(0, 1.8, -2.0); scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), wallMat);
+    leftWall.position.set(-3.5, 1.8, 0); leftWall.rotation.y = Math.PI / 2; scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), wallMat);
+    rightWall.position.set(3.5, 1.8, 0); rightWall.rotation.y = -Math.PI / 2; scene.add(rightWall);
+
+    // Corkboard Frame & Board
+    const corkMat = new THREE.MeshStandardMaterial({ map: createEarthyCorkTexture(), roughness: 0.95 });
+    const corkBoard = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), corkMat);
+    corkBoard.position.set(0, 2.05, -1.89); corkBoard.receiveShadow = true;
+    scene.add(corkBoard);
+
+    const boardFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(4.38, 2.28, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x1d1109, roughness: 0.6 })
+    );
+    boardFrame.position.set(0, 2.05, -1.94); scene.add(boardFrame);
+
+    // Desk Setup
+    const deskGroup = new THREE.Group();
+    deskGroup.position.set(-2.1, 0, -0.7);
+
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 0.95), new THREE.MeshStandardMaterial({ color: 0x3d2719, roughness: 0.5 }));
+    deskTop.position.y = 0.86; deskGroup.add(deskTop);
+
+    [[-0.72, -0.4], [0.72, -0.4], [-0.72, 0.4], [0.72, 0.4]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.86, 0.08), new THREE.MeshStandardMaterial({ color: 0x1a110b }));
+      leg.position.set(lx, 0.43, lz); deskGroup.add(leg);
+    });
+
+    // Banker's Lamp (Brass and Emerald Green Glass)
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc8963e, metalness: 0.85, roughness: 0.25 });
+    const greenGlassMat = new THREE.MeshStandardMaterial({ color: 0x074d28, roughness: 0.2, emissive: 0x052e18, emissiveIntensity: 0.6 });
+
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.03, 16), brassMat);
+    lampBase.position.set(0.12, 0.91, 0.05); deskGroup.add(lampBase);
+
+    const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.38, 8), brassMat);
+    lampArm.position.set(0.12, 1.1, 0.05); lampArm.rotation.z = -0.15; deskGroup.add(lampArm);
+
+    const lampHood = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.24, 16, 1, false, 0, Math.PI), greenGlassMat);
+    lampHood.rotation.x = lampHood.rotation.y = Math.PI / 2;
+    lampHood.position.set(0.12, 1.28, 0.05); deskGroup.add(lampHood);
+
+    const folder = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.02, 0.45), new THREE.MeshStandardMaterial({ color: 0xc4a36b }));
+    folder.position.set(-0.2, 0.91, 0.05); folder.rotation.y = 0.15;
+    deskGroup.add(folder);
+    scene.add(deskGroup);
+
+    // Bookshelf Structure
+    const shelfGroup = new THREE.Group();
+    shelfGroup.position.set(3.2, 0, -0.6);
+    const shelfWood = new THREE.MeshStandardMaterial({ color: 0x22140c, roughness: 0.75 });
+
+    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 2.9, 0.06), shelfWood); sideL.position.set(0, 1.45, -0.72);
+    const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 2.9, 0.06), shelfWood); sideR.position.set(0, 1.45, 0.72);
+    const backP = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.9, 1.44), shelfWood); backP.position.set(0.16, 1.45, 0);
+    shelfGroup.add(sideL, sideR, backP);
+
+    const SHELF_Y = [2.15, 1.45, 0.75];
+    SHELF_Y.forEach((y) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 1.44), shelfWood);
+      p.position.set(0, y, 0); shelfGroup.add(p);
+
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, 1.36), new THREE.MeshBasicMaterial({ color: 0xffaa44 }));
+      led.position.set(-0.12, y + 0.62, 0); shelfGroup.add(led);
+
+      const ledLight = new THREE.PointLight(0xffaa44, 0.9, 2.0);
+      ledLight.position.set(3.05, y + 0.58, -0.6); scene.add(ledLight);
+    });
+    scene.add(shelfGroup);
+
+    // ========================================================
+    // 6. DYNAMIC 3D BOOKS (GENERATED PURELY FROM APPLOOKUP)
+    // ========================================================
+    const bookMeshes = [];
+    let hoveredBook = null;
+
+    function renderDynamicBooks() {
+      bookMeshes.forEach(b => shelfGroup.remove(b));
+      bookMeshes.length = 0;
+
+      const books = appStore.books;
+      if (!books || !books.length) return;
+
+      books.forEach((book, idx) => {
+        const tierY = SHELF_Y[idx % 3];
+        const bThickness = 0.09;
+        const bHeight = 0.44;
+        const bDepth = 0.28;
+
+        const spineTex = createBookSpineTexture(book.title, book.color);
+        const spineMat = new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.4, metalness: 0.1 });
+        const coverMat = new THREE.MeshStandardMaterial({ color: book.color || 0x1c3d5a, roughness: 0.6 });
+        const paperMat = new THREE.MeshStandardMaterial({ color: 0xeae0cd, roughness: 0.9 });
+
+        const materials = [coverMat, spineMat, coverMat, coverMat, paperMat, paperMat];
+        const bookMesh = new THREE.Mesh(new THREE.BoxGeometry(bDepth, bHeight, bThickness), materials);
+        bookMesh.castShadow = true;
+
+        const offsetZ = -0.5 + (Math.floor(idx / 3) * 0.18) + ((idx % 3) * 0.04);
+        bookMesh.position.set(0.04, tierY + bHeight / 2 + 0.026, offsetZ);
+
+        bookMesh.userData = {
+          bookData: book,
+          basePos: bookMesh.position.clone(),
+          targetPos: bookMesh.position.clone(),
+          pulledPos: bookMesh.position.clone().add(new THREE.Vector3(-0.065, 0, 0)) // Pulls forward 6.5cm
+        };
+
+        shelfGroup.add(bookMesh);
+        bookMeshes.push(bookMesh);
+      });
+    }
+
+    // ========================================================
+    // 7. CORKBOARD PINS, CARDS & RED THREAD CONNECTIONS
+    // ========================================================
+    const cardMeshes = [];
+    let redThreads = [];
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    const pinGeo = new THREE.CylinderGeometry(0.014, 0.003, 0.045, 10);
+    pinGeo.rotateX(Math.PI / 2);
+    const pinMat = new THREE.MeshStandardMaterial({ color: 0xd63031, roughness: 0.3, metalness: 0.5 });
+
+    function renderBoardPins() {
+      while (boardGroup.children.length > 0) boardGroup.remove(boardGroup.children[0]);
+      cardMeshes.length = 0;
+      redThreads.forEach(t => scene.remove(t));
+      redThreads = [];
+
+      appStore.pins.forEach((pinData) => {
+        const cardMat = new THREE.MeshStandardMaterial({
+          map: createPolaroidTexture(pinData.title, pinData.type),
+          roughness: 0.65
+        });
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.46), cardMat);
+        card.position.set(pinData.posX, 2.05 + pinData.posY, -1.86);
+        card.castShadow = true;
+        card.userData = { pinData, targetZ: -1.86 };
+
+        const pin = new THREE.Mesh(pinGeo, pinMat);
+        pin.position.set(0, 0.21, 0.02);
+        card.add(pin);
+
+        boardGroup.add(card);
+        cardMeshes.push(card);
+      });
+
+      // Hanging Catenary Red Thread System with Droop
+      const threadMat = new THREE.LineBasicMaterial({ color: 0xb82b2b, linewidth: 2 });
+      appStore.pins.forEach(pin => {
+        if (!pin.linksTo) return;
+        pin.linksTo.forEach(targetId => {
+          const target = appStore.pins.find(p => p.id === targetId);
+          if (!target) return;
+
+          const p1 = new THREE.Vector3(pin.posX, 2.05 + pin.posY + 0.21, -1.84);
+          const p2 = new THREE.Vector3(target.posX, 2.05 + target.posY + 0.21, -1.84);
+
+          const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+          mid.y -= Math.min(0.18, p1.distanceTo(p2) * 0.12);
+          mid.z += 0.015;
+
+          const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
+          const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(20));
+          const line = new THREE.Line(geo, threadMat);
+          scene.add(line);
+          redThreads.push(line);
+        });
+      });
+    }
+
+    // ========================================================
+    // 8. RAYCASTING & TACTILE INTERACTIONS
+    // ========================================================
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let currentActivePin = null;
+
+    window.addEventListener('pointermove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+
+      // Book slide-out on hover
+      const bookHits = raycaster.intersectObjects(bookMeshes);
+      if (bookHits.length > 0) {
+        document.body.style.cursor = 'pointer';
+        const b = bookHits[0].object;
+        if (hoveredBook !== b) {
+          if (hoveredBook) hoveredBook.userData.targetPos.copy(hoveredBook.userData.basePos);
+          hoveredBook = b;
+          hoveredBook.userData.targetPos.copy(hoveredBook.userData.pulledPos);
+        }
+        return;
+      } else if (hoveredBook) {
+        hoveredBook.userData.targetPos.copy(hoveredBook.userData.basePos);
+        hoveredBook = null;
+      }
+
+      // Card hover detection
+      const cardHits = raycaster.intersectObjects(cardMeshes);
+      document.body.style.cursor = cardHits.length > 0 ? 'pointer' : 'default';
+    });
+
+    window.addEventListener('click', (e) => {
+      if (e.target.closest('.hud-header') || e.target.closest('.reader-modal') ||
+          e.target.closest('.modal-overlay') || e.target.closest('.dossier-drawer')) return;
+
+      raycaster.setFromCamera(mouse, camera);
+
+      // Click Book -> Open Split Reader
+      const bookHits = raycaster.intersectObjects(bookMeshes);
+      if (bookHits.length > 0) {
+        openBookReader(bookHits[0].object.userData.bookData);
+        return;
+      }
+
+      // Click Card -> Open Drawer
+      const cardHits = raycaster.intersectObjects(cardMeshes);
+      if (cardHits.length > 0) {
+        inspectPin(cardHits[0].object.userData.pinData);
+      }
+    });
+
+    // ========================================================
+    // 9. SPLIT-PANE DOSSIER READER & LINUX TERMINAL SIMULATOR
+    // ========================================================
+    let currentOpenBook = null;
+    let currentActiveChapterId = null;
+
+    function openBookReader(book, specificChapterId = null) {
+      playSfx('paper');
+      currentOpenBook = book;
+      document.getElementById('readerFolderTitle').innerText = book.title;
+      document.getElementById('readerFolderCategory').innerText = book.category;
+      document.getElementById('readerColorIndicator').style.background = book.color;
+
+      renderChaptersList();
+
+      if (book.chapters && book.chapters.length > 0) {
+        const targetChapter = specificChapterId
+          ? book.chapters.find(c => c.id === specificChapterId) || book.chapters[0]
+          : book.chapters[0];
+        selectChapter(targetChapter.id);
+      }
+
+      document.getElementById('readerModal').classList.add('open');
+    }
+
+    window.closeReaderModal = function() {
+      playSfx('paper');
+      document.getElementById('readerModal').classList.remove('open');
+      currentOpenBook = null;
+    };
+
+    function renderChaptersList() {
+      const list = document.getElementById('readerNotesList');
+      list.innerHTML = '';
+
+      currentOpenBook.chapters.forEach((chap) => {
+        const item = document.createElement('div');
+        item.className = 'note-item-btn' + (chap.id === currentActiveChapterId ? ' active' : '');
+        item.onclick = () => selectChapter(chap.id);
+        item.innerHTML = `
+          <div style="font-size:13px; font-weight:bold; color:#fff; font-family:var(--font-mono);">${chap.title}</div>
+          <div style="font-size:11px; color:var(--text-dim); margin-top:3px; font-family:var(--font-mono);">XK0-005 MODULE</div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    // Markdown simple formatter
+    function formatMarkdown(text) {
+      return text
+        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+        .replace(/^### (.*$)/gim, '<h2>$1</h2>')
+        .replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>')
+        .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+        .replace(/`([^`]+)`/gim, '<code>$1</code>')
+        .replace(/^- (.*$)/gim, '<li>$1</li>')
+        .replace(/\n\n+/g, '</p><p>');
+    }
+
+    function selectChapter(chapId) {
+      currentActiveChapterId = chapId;
+      const chap = currentOpenBook.chapters.find(c => c.id === chapId);
+      if (!chap) return;
+
+      document.getElementById('readerMarkdownView').innerHTML = formatMarkdown(chap.content);
+      document.getElementById('terminalOutput').innerText = `Loaded Chapter Sandbox: [${chap.title}]\nType a command or try '${chap.terminalDemo || "uname -r"}':\n`;
+      document.getElementById('terminalInput').value = chap.terminalDemo || '';
+
+      document.querySelectorAll('.note-item-btn').forEach(b => b.classList.remove('active'));
+      renderChaptersList();
+    }
+
+    // Embedded Interactive Terminal Output Logic
+    window.handleTerminalCommand = function(e) {
+      if (e.key !== 'Enter') return;
+      const cmd = e.target.value.trim();
+      const output = document.getElementById('terminalOutput');
+      let response = "";
+
+      if (cmd === 'uname -r') response = "5.15.0-89-generic #99-Ubuntu SMP x86_64";
+      else if (cmd.startsWith('lsmod')) response = "Module                  Size  Used by\nxt_conntrack           16384  1\nnf_conntrack          176128  1 xt_conntrack\nxfs                  2228224  1\next4                  983040  1";
+      else if (cmd.startsWith('systemctl status')) response = "● sshd.service - OpenSSH server daemon\n   Loaded: loaded (/lib/systemd/system/ssh.service; enabled; vendor preset: enabled)\n   Active: active (running) since Sun 2026-10-25 08:30:12 UTC; 32min ago\n   Main PID: 1042 (sshd)\n   Tasks: 1 (limit: 4915)\n   Memory: 5.6M";
+      else if (cmd.startsWith('ls -la /etc/fstab')) response = "-rw-r--r-- 1 root root 764 Oct 25 09:00 /etc/fstab\n# UUID=4a2e-89bf / ext4 defaults,noatime 0 1\n# UUID=871c-33df /data xfs defaults 0 2";
+      else if (cmd.startsWith('ls -ld /tmp')) response = "drwxrwxrwt 14 root root 4096 Oct 25 09:10 /tmp";
+      else if (cmd === 'clear') { output.innerText = ""; e.target.value = ''; return; }
+      else response = `bash: ${cmd}: command executed successfully (exit code 0).`;
+
+      output.innerText += `\nroot@linux-lab:~# ${cmd}\n${response}\n`;
+      output.scrollTop = output.scrollHeight;
+      e.target.value = '';
+    };
+
+    window.pinCurrentNoteToBoard = function() {
+      if (!currentOpenBook || !currentActiveChapterId) return;
+      const chap = currentOpenBook.chapters.find(c => c.id === currentActiveChapterId);
+      if (!chap) return;
+
+      const newPin = {
+        id: "pin_" + Date.now(),
+        chapterId: chap.id,
+        title: chap.title.replace(/^[0-9]\. /, ''),
+        type: "clue",
+        posX: (Math.random() - 0.5) * 1.6,
+        posY: (Math.random() - 0.5) * 0.7,
+        linksTo: []
+      };
+
+      appStore.pins.push(newPin);
+      persistStore();
+      renderBoardPins();
+      closeReaderModal();
+      switchView('board');
+      notify(`Pinned "${chap.title}" to Case Board.`);
+    };
+
+    window.addNewChapterToCurrentBook = function() {
+      const title = prompt("Enter Chapter Title:", "New Chapter");
+      if (!title) return;
+
+      const newChap = {
+        id: "chap_" + Date.now(),
+        title: `${currentOpenBook.chapters.length + 1}. ${title}`,
+        content: `# ${title}\n\nDocument core architectural notes, terminal logs, or security invariants here...`,
+        terminalDemo: "uname -r"
+      };
+
+      currentOpenBook.chapters.push(newChap);
+      persistStore();
+      openBookReader(currentOpenBook, newChap.id);
+      notify("New Chapter logged.");
+    };
+
+    // ========================================================
+    // 10. INSPECT CARD & CREATE NEW VOLUMES
+    // ========================================================
+    function inspectPin(pin) {
+      playSfx('paper');
+      currentActivePin = pin;
+      document.getElementById('dossierTitle').innerText = pin.title;
+
+      // Find matching chapter text
+      let bodyText = "Investigative evidence pinned on Case Board.";
+      for (const b of appStore.books) {
+        const found = b.chapters.find(c => c.id === pin.chapterId);
+        if (found) { bodyText = found.content; break; }
+      }
+
+      document.getElementById('dossierBody').innerText = bodyText;
+      document.getElementById('dossierDrawer').classList.add('open');
+
+      targetCamPos.set(pin.posX, 2.05 + pin.posY, -1.0);
+      targetLookAt.set(pin.posX, 2.05 + pin.posY, -1.9);
+      document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('active'));
+    }
+
+    window.closeDossier = function() {
+      playSfx('paper');
+      document.getElementById('dossierDrawer').classList.remove('open');
+      currentActivePin = null;
+    };
+
+    window.deleteCurrentPin = function() {
+      if (!currentActivePin) return;
+      playSfx('pin');
+      appStore.pins = appStore.pins.filter(p => p.id !== currentActivePin.id);
+      appStore.pins.forEach(p => { if (p.linksTo) p.linksTo = p.linksTo.filter(id => id !== currentActivePin.id); });
+      persistStore();
+      renderBoardPins();
+      closeDossier();
+      notify('Evidence card unpinned.');
+    };
+
+    window.openNewBookModal = function() {
+      playSfx('paper');
+      document.getElementById('newBookModal').classList.add('open');
+    };
+
+    window.closeNewBookModal = function() {
+      document.getElementById('newBookModal').classList.remove('open');
+    };
+
+    window.submitCreateBook = function() {
+      const title = document.getElementById('newBookTitle').value.trim();
+      const category = document.getElementById('newBookCategory').value.trim();
+      const color = document.getElementById('newBookColor').value;
+
+      if (!title) { alert('Provide a volume title.'); return; }
+
+      const newBook = {
+        id: "book_" + Date.now(),
+        title: title.toUpperCase(),
+        category: category.toUpperCase() || "ENGINEERING",
+        color: color,
+        chapters: [
+          {
+            id: "chap_" + Date.now(),
+            title: "1. Architecture Overview",
+            content: `# ${title}\n\nInitial architectural chapter. Add technical deductions, commands, and diagrams.`,
+            terminalDemo: "uname -r"
+          }
+        ]
+      };
+
+      appStore.books.push(newBook);
+      persistStore();
+      renderDynamicBooks();
+      closeNewBookModal();
+      switchView('bookshelf');
+      notify(`Volume "${title}" placed on shelf.`);
+
+      document.getElementById('newBookTitle').value = '';
+    };
+
+    // ========================================================
+    // 11. NAVIGATION & JSON EXPORT
+    // ========================================================
+    window.switchView = function(viewKey) {
+      playSfx('paper');
+      document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-view-${viewKey === 'bookshelf' ? 'books' : viewKey}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      const v = VIEWS[viewKey];
+      if (v) {
+        targetCamPos.copy(v.pos);
+        targetLookAt.copy(v.target);
+      }
+
+      const hint = document.getElementById('inspectHint');
+      if (viewKey === 'bookshelf') hint.innerText = 'CLICK ON BOOK SPINES TO OPEN CHAPTER DOSSIER';
+      else if (viewKey === 'board') hint.innerText = 'CLICK POLAROIDS TO EXAMINE EVIDENCE';
+      else hint.innerText = 'MIND PALACE // SAGA ANDERSON [KEYS 1-4 TO NAVIGATE]';
+    };
+
+    window.exportVaultJSON = function() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appStore, null, 2));
+      const dl = document.createElement('a');
+      dl.setAttribute("href", dataStr);
+      dl.setAttribute("download", `MindPalace_Vault_${Date.now()}.json`);
+      dl.click();
+      notify("Vault JSON exported successfully.");
+    };
+
+    function updateStats() {
+      document.getElementById('shelfStats').innerText =
+        `ACTIVE VOLUMES: ${appStore.books.length} | PINNED EVIDENCE: ${appStore.pins.length}`;
+    }
+
+    // Keybindings: 1-4 Navigation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeReaderModal(); closeNewBookModal(); closeDossier();
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+      if (e.key === '1') switchView('room');
+      if (e.key === '2') switchView('board');
+      if (e.key === '3') switchView('bookshelf');
+      if (e.key === '4') switchView('desk');
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ========================================================
+    // 12. RUNTIME RAF LOOP (60FPS DAMPED CAM & BREATHING)
+    // ========================================================
+    renderDynamicBooks();
+    renderBoardPins();
+    updateStats();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Smooth damped camera motion
+      camera.position.lerp(targetCamPos, 0.065);
+      controls.target.lerp(targetLookAt, 0.065);
+      controls.update();
+
+      // Tactile book pull-out animation on hover
+      bookMeshes.forEach(b => b.position.lerp(b.userData.targetPos, 0.15));
+
+      // Organic banker's lamp tungsten pulse
+      deskLamp.intensity = 3.2 + Math.sin(Date.now() * 0.006) * 0.06;
+
+      // Slow drift of dust particles in light beam
+      const positions = dustGeo.attributes.position.array;
+      for (let i = 1; i < positions.length; i += 3) {
+        positions[i] -= 0.0014;
+        if (positions[i] < 0.2) positions[i] = 3.2;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
