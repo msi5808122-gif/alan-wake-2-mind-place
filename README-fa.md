@@ -4,7 +4,7 @@
 
 **ساخته‌شده توسط [پویا اسکویی (Pouya Oskueai)](https://github.com/msi5808122-gif)**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%203D%20Mind%20Place-d84545?style=for-the-badge&logo=githubpages&logoColor=white)](https://msi5808122-gif.github.io/alen-wake-2-mind-place/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%203D%20Mind%20Place-d84545?style=for-the-badge&logo=githubpages&logoColor=white)](https://msi5808122-gif.github.io/alan-wake-2-mind-place/)
 [![Inspired by Alan Wake 2](https://img.shields.io/badge/Inspired%20by-Alan%20Wake%202-b82b2b?style=for-the-badge)](./README-fa.md)
 [![Three.js WebGL](https://img.shields.io/badge/3D%20Engine-Three.js-e89e43?style=for-the-badge&logo=threedotjs&logoColor=white)](./src/scene/MindPlaceEngine.ts)
 [![React 19 + TypeScript](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](./package.json)
@@ -13,7 +13,7 @@
 
 > **یک اتاق کارآگاهی سه‌بعدی، کمد پرونده‌های طبقه‌بندی‌شده و کاخ حافظه هوشمند الهام‌گرفته از فضای *Mind Place* در بازی *Alan Wake 2*** — طراحی‌شده برای مهندسان شبکه، سیستم و دانشجویان فناوری اطلاعات.
 
-[🚀 اجرای آنلاین دمو (Live Demo)](https://msi5808122-gif.github.io/alen-wake-2-mind-place/) · [🇬🇧 English Documentation (README.md)](./README.md) · [⚡ راهنمای نصب سریع](#-راهنمای-نصب-و-اجرا-ویندوز-مک-و-لینوکس) · [🗂️ کمد پرونده‌ها](#-کمد-پرونده‌های-طبقه‌بندی‌شده-۴-کشویی-filing-cabinet) · [🤝 مشارکت در پروژه](#-دعوت-به-همکاری-و-مشارکت-در-توسعه-پروژه)
+[🚀 اجرای آنلاین دمو (Live Demo)](https://msi5808122-gif.github.io/alan-wake-2-mind-place/) · [🇬🇧 English Documentation (README.md)](./README.md) · [⚡ راهنمای نصب سریع](#-راهنمای-نصب-و-اجرا-ویندوز-مک-و-لینوکس) · [🗂️ کمد پرونده‌ها](#-کمد-پرونده‌های-طبقه‌بندی‌شده-۴-کشویی-filing-cabinet) · [🤝 مشارکت در پروژه](#-دعوت-به-همکاری-و-مشارکت-در-توسعه-پروژه)
 
 </div>
 
@@ -119,13 +119,13 @@
 
 نسخه آنلاین و سه‌بعدی برنامه بدون نیاز به هیچ‌گونه نصب روی مرورگر اجرا می‌شود:
 
-**[باز کردن Live Demo → `https://msi5808122-gif.github.io/alen-wake-2-mind-place/`](https://msi5808122-gif.github.io/alen-wake-2-mind-place/)**
+**[باز کردن Live Demo → `https://msi5808122-gif.github.io/alan-wake-2-mind-place/`](https://msi5808122-gif.github.io/alan-wake-2-mind-place/)**
 
 > در نسخه دمو گیت‌هاب، تمام فضای سه‌بعدی، تابلوی شواهد، قفل رمز کمد پرونده‌ها، کتابخانه، تسک‌های روی بورد، آزمایشگاه CLI و موتور تحلیل محلی گراف دانش به‌صورت کامل درون مرورگر کار می‌کنند.
 
 ### فعال‌سازی خودکار Live Demo روی مخزن گیت‌هاب شما
 فایل ورک‌فلو `.github/workflows/deploy-pages.yml` آماده در پروژه قرار دارد:
-1. کدهای پروژه را روی شاخه `main` گیت‌هاب (`msi5808122-gif/alen-wake-2-mind-place`) Push کنید.
+1. کدهای پروژه را روی شاخه `main` گیت‌هاب (`msi5808122-gif/alan-wake-2-mind-place`) Push کنید.
 2. در مخزن گیت‌هاب خود به مسیر **Settings ← Pages ← Build and deployment ← Source** بروید و گزینه **GitHub Actions** را انتخاب کنید.
 3. گیت‌هاب به‌صورت خودکار تست‌ها و بیلد نسخه استاتیک را اجرا کرده و آدرس Live Demo را منتشر می‌کند!
 
@@ -143,8 +143,8 @@
 
 ```powershell
 # ۱. دریافت سورس پروژه
-git clone https://github.com/msi5808122-gif/alen-wake-2-mind-place.git
-cd alen-wake-2-mind-place
+git clone https://github.com/msi5808122-gif/alan-wake-2-mind-place.git
+cd alan-wake-2-mind-place
 
 # ۲. نصب وابستگی‌ها
 npm install
@@ -179,8 +179,8 @@ npm start
 ### اجرا در لینوکس و مک (Bash / Zsh)
 
 ```bash
-git clone https://github.com/msi5808122-gif/alen-wake-2-mind-place.git
-cd alen-wake-2-mind-place
+git clone https://github.com/msi5808122-gif/alan-wake-2-mind-place.git
+cd alan-wake-2-mind-place
 npm install
 cp .env.example .env
 # در صورت تمایل مقدار GEMINI_API_KEY را در .env قرار دهید

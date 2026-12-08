@@ -4,7 +4,7 @@
 
 **Created by [Pouya Oskueai](https://github.com/msi5808122-gif)**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%203D%20Mind%20Place-d84545?style=for-the-badge&logo=githubpages&logoColor=white)](https://msi5808122-gif.github.io/alen-wake-2-mind-place/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%203D%20Mind%20Place-d84545?style=for-the-badge&logo=githubpages&logoColor=white)](https://msi5808122-gif.github.io/alan-wake-2-mind-place/)
 [![Alan Wake 2 Inspired](https://img.shields.io/badge/Inspired%20by-Alan%20Wake%202-b82b2b?style=for-the-badge)](./README.md)
 [![Three.js WebGL](https://img.shields.io/badge/3D%20Engine-Three.js-e89e43?style=for-the-badge&logo=threedotjs&logoColor=white)](./src/scene/MindPlaceEngine.ts)
 [![React 19 + TypeScript](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](./package.json)
@@ -13,7 +13,7 @@
 
 > **An interactive 3D study cabin, classified filing cabinet, and AI-powered personal memory palace inspired by the *Mind Place* from *Alan Wake 2*** — built for technical learners, IT engineers, and knowledge architects.
 
-[🚀 Try Live Demo](https://msi5808122-gif.github.io/alen-wake-2-mind-place/) · [🇮🇷 مستندات فارسی (README-fa.md)](./README-fa.md) · [⚡ Quick Start](#-how-to-run-locally-windows-macos--linux) · [🗂️ Filing Cabinet](#-classified-4-drawer-filing-cabinet) · [🤝 Contribute](#-contributing--help-us-make-alan-wake-2-mind-place-even-better)
+[🚀 Try Live Demo](https://msi5808122-gif.github.io/alan-wake-2-mind-place/) · [🇮🇷 مستندات فارسی (README-fa.md)](./README-fa.md) · [⚡ Quick Start](#-how-to-run-locally-windows-macos--linux) · [🗂️ Filing Cabinet](#-classified-4-drawer-filing-cabinet) · [🤝 Contribute](#-contributing--help-us-make-alan-wake-2-mind-place-even-better)
 
 ![Alan Wake 2 Mind Place 3D Room Overview](docs/screenshots/01-mindplace-room.png)
 
@@ -130,15 +130,15 @@ Zoom freely down to the investigator's desk featuring a leather blotter, active 
 
 Try the full interactive 3D Mind Place directly in your browser without installing anything:
 
-**[Launch Live Demo → `https://msi5808122-gif.github.io/alen-wake-2-mind-place/`](https://msi5808122-gif.github.io/alen-wake-2-mind-place/)**
+**[Launch Live Demo → `https://msi5808122-gif.github.io/alan-wake-2-mind-place/`](https://msi5808122-gif.github.io/alan-wake-2-mind-place/)**
 
 > In the GitHub Pages Live Demo, the entire 3D cabin, Case Board, Bookshelf, Filing Cabinet (with custom passcode lock), Task Pad, CLI Sandbox, and offline Knowledge Graph engine run 100% in your browser (`localStorage`). For live Google Gemini AI server endpoints, run locally with `GEMINI_API_KEY`.
 
 ### Enabling Auto-Deploy on Your GitHub Repository / Fork
 This repository includes `.github/workflows/deploy-pages.yml` configured with dynamic subpath building:
-1. Push your code to the `main` branch (`msi5808122-gif/alen-wake-2-mind-place` or your fork).
+1. Push your code to the `main` branch (`msi5808122-gif/alan-wake-2-mind-place` or your fork).
 2. On GitHub, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-3. GitHub automatically runs type-checks, unit tests, builds `dist/` with the matching repo base path, and publishes the Live Demo! *(Note: If you rename the repo from `alen-wake-2-mind-place` to `alan-wake-2-mind-place` in GitHub Settings, the workflow automatically updates the subpath.)*
+3. GitHub automatically runs type-checks, unit tests, builds `dist/` with the matching repo base path, and publishes the Live Demo!
 
 ---
 
@@ -159,8 +159,8 @@ This repository includes `.github/workflows/deploy-pages.yml` configured with dy
 
 ```powershell
 # 1. Clone the repository
-git clone https://github.com/msi5808122-gif/alen-wake-2-mind-place.git
-cd alen-wake-2-mind-place
+git clone https://github.com/msi5808122-gif/alan-wake-2-mind-place.git
+cd alan-wake-2-mind-place
 
 # 2. Install dependencies
 npm install
@@ -198,8 +198,8 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/msi5808122-gif/alen-wake-2-mind-place.git
-cd alen-wake-2-mind-place
+git clone https://github.com/msi5808122-gif/alan-wake-2-mind-place.git
+cd alan-wake-2-mind-place
 
 # 2. Install dependencies
 npm install
