@@ -22,11 +22,11 @@
 }
 
 .font-display {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Vazirmatn', sans-serif;
 }
 
 .font-mono-code {
-  font-family: var(--font-mono);
+  font-family: var(--font-mono), 'Vazirmatn', sans-serif;
 }
 
 /* Custom subtle dark scrollbar inside drawers/modals */

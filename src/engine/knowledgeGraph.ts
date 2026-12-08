@@ -1,5 +1,9 @@
 import type {
+  AppLang,
   BoardPin,
+  BoardTask,
+  CabinetDrawerId,
+  CabinetRecord,
   CardStyle,
   CourseBook,
   DiscoveredLink,
@@ -7,6 +11,7 @@ import type {
   NoteChapter,
   PinType,
   SearchHit,
+  VaultSecurity,
 } from '../types/mindplace';
 
 const CONCEPT_ALIASES: Record<string, string> = {
@@ -158,8 +163,16 @@ const STOP_WORDS = new Set([
   'get',
 ]);
 
+export function normalizePersianChars(raw: string): string {
+  return raw
+    .replace(/\u064a/g, 'ی')
+    .replace(/\u0643/g, 'ک')
+    .replace(/\u200c/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
 export function normalizeToken(raw: string): string {
-  const cleaned = raw
+  const cleaned = normalizePersianChars(raw)
     .toLowerCase()
     .trim()
     .replace(/^[`'"()[\]{}<>.,:;!?/\\]+|[`'"()[\]{}<>.,:;!?/\\]+$/g, '');
@@ -169,7 +182,7 @@ export function normalizeToken(raw: string): string {
 
 export function tokenizeText(text: string): string[] {
   if (!text) return [];
-  const rawTokens = text
+  const rawTokens = normalizePersianChars(text)
     .toLowerCase()
     .replace(/([a-z])\/([a-z])/g, '$1 $2')
     .split(/[\s,;|()[\]{}<>"'`]+/)
@@ -179,10 +192,14 @@ export function tokenizeText(text: string): string[] {
 }
 
 export function normalizeCourseCode(raw: string): string {
-  const trimmed = raw.trim().toUpperCase();
+  const trimmed = normalizePersianChars(raw).trim().toUpperCase();
   if (!trimmed) return 'GENERAL';
+  if (trimmed === 'FREE' || trimmed === 'آزاد' || trimmed === 'شخصی' || trimmed === 'PERSONAL') {
+    return 'FREE';
+  }
   if (trimmed === 'MTCAN' || trimmed === 'MIKROTIK') return 'MTCNA';
   if (trimmed === 'LINUX' || trimmed === 'XK0-005') return 'LINUX+';
+  if (trimmed === 'متفرقه' || trimmed === 'MISCELLANEOUS') return 'MISC';
   return trimmed;
 }
 
@@ -232,7 +249,7 @@ export function searchVault(
   }
 
   const queryTokens = tokenizeText(trimmedQuery);
-  const lowerQuery = trimmedQuery.toLowerCase();
+  const lowerQuery = normalizePersianChars(trimmedQuery).toLowerCase();
 
   const hits: SearchHit[] = [];
 
@@ -249,6 +266,7 @@ export function searchVault(
 
       if (!trimmedQuery) {
         hits.push({
+          kind: 'chapter',
           bookId: book.id,
           courseCode: bookCourse,
           bookTitle: book.title,
@@ -266,11 +284,13 @@ export function searchVault(
       let score = 0;
       const matchedConcepts = new Set<string>();
 
-      const titleLower = chapter.title.toLowerCase();
-      const summaryLower = chapter.summary.toLowerCase();
-      const contentLower = chapter.content.toLowerCase();
-      const commandsLower = chapter.commands.join(' ').toLowerCase();
-      const bookLower = `${bookCourse.toLowerCase()} ${book.title.toLowerCase()} ${book.category.toLowerCase()}`;
+      const titleLower = normalizePersianChars(chapter.title).toLowerCase();
+      const summaryLower = normalizePersianChars(chapter.summary).toLowerCase();
+      const contentLower = normalizePersianChars(chapter.content).toLowerCase();
+      const commandsLower = normalizePersianChars(chapter.commands.join(' ')).toLowerCase();
+      const bookLower = normalizePersianChars(
+        `${bookCourse.toLowerCase()} ${book.title.toLowerCase()} ${book.category.toLowerCase()}`
+      ).toLowerCase();
 
       if (titleLower.includes(lowerQuery)) score += 12;
       if (bookLower.includes(lowerQuery)) score += 9;
@@ -404,14 +424,15 @@ export function findNonOverlappingPinPosition(
   preferredCourseCode?: string
 ): { posX: number; posY: number } {
   const course = preferredCourseCode ? normalizeCourseCode(preferredCourseCode) : '';
-  const center = COURSE_CLUSTER_CENTERS[course] ?? { x: 0, y: 0.05 };
+  const center = COURSE_CLUSTER_CENTERS[course] ?? { x: -0.2, y: 0.05 };
   const minDistance = 0.44;
+  const maxBoardX = 1.45; // Keep right-hand zone clear for large handwritten Task Board
 
   for (let step = 0; step < 36; step++) {
     const angle = step * 0.85;
     const radius = step === 0 ? 0 : 0.28 + Math.floor(step / 6) * 0.24;
-    const candidateX = clamp(center.x + Math.cos(angle) * radius, -1.95, 1.95);
-    const candidateY = clamp(center.y + Math.sin(angle) * (radius * 0.68), -0.78, 0.72);
+    const candidateX = clamp(center.x + Math.cos(angle) * radius, -2.18, maxBoardX);
+    const candidateY = clamp(center.y + Math.sin(angle) * (radius * 0.68), -0.8, 0.74);
 
     const collides = existingPins.some((pin) => {
       const dx = pin.posX - candidateX;
@@ -428,8 +449,8 @@ export function findNonOverlappingPinPosition(
   }
 
   return {
-    posX: clamp(center.x + ((existingPins.length % 5) - 2) * 0.35, -1.95, 1.95),
-    posY: clamp(center.y - 0.15, -0.78, 0.72),
+    posX: clamp(center.x + ((existingPins.length % 5) - 2) * 0.35, -2.18, maxBoardX),
+    posY: clamp(center.y - 0.15, -0.8, 0.74),
   };
 }
 
@@ -519,6 +540,230 @@ export function applyDiscoveredLinksToPins(
   };
 }
 
+export const LIBRARY_CATEGORIES = [
+  'NETWORKING & ROUTING',
+  'SYSTEMS & IDENTITY',
+  'LINUX & SECURITY',
+  'MISCELLANEOUS NOTES',
+  'CLOUD & DEVOPS',
+  'CYBERSECURITY & DEFENSE',
+  'GENERAL ARCHIVE',
+] as const;
+
+export function normalizeBookCategory(rawCategory: string | undefined, courseCode?: string): string {
+  const upper = normalizePersianChars(rawCategory ?? '').trim().toUpperCase();
+  const code = normalizeCourseCode(courseCode ?? '');
+  if (
+    upper.includes('MISC') ||
+    upper.includes('متفرقه') ||
+    code === 'MISC'
+  ) {
+    return 'MISCELLANEOUS NOTES';
+  }
+  if (
+    upper.includes('NETWORK') ||
+    upper.includes('ROUT') ||
+    upper.includes('BRIDGE') ||
+    upper.includes('SWITCH') ||
+    upper.includes('شبکه') ||
+    code === 'CCNA' ||
+    code === 'MTCNA'
+  ) {
+    if (!upper || upper.includes('ROUTING, SWITCHING') || upper.includes('ROUTEROS FIREWALL')) {
+      return 'NETWORKING & ROUTING';
+    }
+  }
+  if (
+    upper.includes('IDENTITY') ||
+    upper.includes('ACTIVE DIRECTORY') ||
+    upper.includes('WINDOWS') ||
+    upper.includes('SYSTEMS') ||
+    upper.includes('سیستم')
+  ) {
+    if (!upper || upper.includes('IDENTITY, ACTIVE DIRECTORY')) {
+      return 'SYSTEMS & IDENTITY';
+    }
+  }
+  if (upper.includes('KERNEL') || upper.includes('SYSTEMD') || upper.includes('LINUX') || upper.includes('لینوکس')) {
+    if (!upper || upper.includes('KERNEL, SYSTEMD')) {
+      return 'LINUX & SECURITY';
+    }
+  }
+  return upper || 'GENERAL ARCHIVE';
+}
+
+export function searchCabinetRecords(
+  records: CabinetRecord[],
+  query: string,
+  drawerFilter: CabinetDrawerId | 'ALL' = 'ALL'
+): CabinetRecord[] {
+  const q = normalizePersianChars(query).trim().toLowerCase();
+  return records.filter((rec) => {
+    if (drawerFilter !== 'ALL' && rec.drawer !== drawerFilter) return false;
+    if (!q) return true;
+    const hay = normalizePersianChars(
+      `${rec.title} ${rec.courseCode} ${rec.classification} ${rec.content} ${rec.tags.join(' ')}`
+    ).toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+export function searchTasks(tasks: BoardTask[], query: string): BoardTask[] {
+  const q = normalizePersianChars(query).trim().toLowerCase();
+  if (!q) return tasks;
+  return tasks.filter((task) => {
+    const hay = normalizePersianChars(`${task.title} ${task.courseCode}`).toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+export function searchUnifiedVault(
+  vault: MindPlaceVault,
+  query: string,
+  options: {
+    courseFilter?: string;
+    includeCabinet?: boolean;
+    includeMisc?: boolean;
+  } = {}
+): SearchHit[] {
+  const { courseFilter, includeCabinet = true, includeMisc = true } = options;
+  const trimmed = query.trim();
+  const baseVault: MindPlaceVault = includeMisc
+    ? vault
+    : {
+        ...vault,
+        books: vault.books.filter((b) => normalizeCourseCode(b.courseCode) !== 'MISC'),
+      };
+
+  const chapterHits = searchVault(baseVault, trimmed, courseFilter);
+  if (!trimmed) return chapterHits;
+
+  const extraHits: SearchHit[] = [];
+
+  if (includeCabinet) {
+    const cabMatches = searchCabinetRecords(vault.cabinetRecords, trimmed);
+    for (const rec of cabMatches) {
+      if (rec.secretMode) continue;
+      if (courseFilter && courseFilter !== 'ALL' && normalizeCourseCode(rec.courseCode) !== normalizeCourseCode(courseFilter)) {
+        continue;
+      }
+      extraHits.push({
+        kind: 'cabinet',
+        bookId: 'cabinet',
+        courseCode: rec.courseCode,
+        bookTitle: `CABINET [${rec.drawer.toUpperCase()}]`,
+        chapterId: rec.id,
+        chapterTitle: rec.title,
+        summary: rec.classification,
+        score: 7.5,
+        matchedConcepts: rec.tags.slice(0, 3),
+        snippet: rec.content.slice(0, 140),
+      });
+    }
+  }
+
+  const taskMatches = searchTasks(vault.tasks ?? [], trimmed);
+  for (const tsk of taskMatches) {
+    if (courseFilter && courseFilter !== 'ALL' && normalizeCourseCode(tsk.courseCode) !== normalizeCourseCode(courseFilter)) {
+      continue;
+    }
+    extraHits.push({
+      kind: 'task',
+      bookId: 'tasks',
+      courseCode: tsk.courseCode,
+      bookTitle: 'BOARD TASK',
+      chapterId: tsk.id,
+      chapterTitle: `${tsk.done ? '✓ ' : '☐ '}${tsk.title}`,
+      summary: tsk.priority,
+      score: 6.5,
+      matchedConcepts: [tsk.done ? 'done' : 'open'],
+      snippet: tsk.title,
+    });
+  }
+
+  return [...chapterHits, ...extraHits].sort((a, b) => b.score - a.score);
+}
+
+export interface TopicProfileResult {
+  topic: string;
+  matchedHits: SearchHit[];
+  keyCommands: string[];
+  traps: string[];
+  suggestedTasks: string[];
+}
+
+export function buildTopicProfile(
+  vault: MindPlaceVault,
+  topicQuery: string,
+  lang: AppLang = 'en'
+): TopicProfileResult {
+  const cleanTopic = topicQuery.trim() || 'OSPF';
+  const hits = searchVault(vault, cleanTopic).slice(0, 4);
+  const hitChapters = new Set(hits.map((h) => h.chapterId));
+  const keyCommands: string[] = [];
+  for (const book of vault.books) {
+    for (const ch of book.chapters) {
+      if (hitChapters.has(ch.id)) {
+        for (const cmd of ch.commands) {
+          if (!keyCommands.includes(cmd)) keyCommands.push(cmd);
+        }
+      }
+    }
+  }
+
+  const lower = normalizePersianChars(cleanTopic).toLowerCase();
+  const traps: string[] = [];
+  if (lower.includes('ospf')) {
+    traps.push(
+      lang === 'fa'
+        ? 'تطابق MTU، تایمرهای Hello/Dead و شناسه Area 0 بین سیسکو و میکروتیک را حتماً بررسی کنید.'
+        : 'Always verify matching Area 0 ID, Hello/Dead timers (10s/40s), and interface MTU across Cisco/MikroTik.'
+    );
+  }
+  if (lower.includes('vlan') || lower.includes('switch') || lower.includes('یوزر') || lower.includes('سوئیچ')) {
+    traps.push(
+      lang === 'fa'
+        ? 'در ساخت یوزر روی سوئیچ سیسکو حتماً domain-name، کلید RSA، دستور login local و transport input ssh را کامل تنظیم کنید.'
+        : 'For switch local users, configure ip domain-name, RSA keys, username privilege 15 secret, and line vty login local.'
+    );
+  }
+  if (lower.includes('ad') || lower.includes('kerberos') || lower.includes('dns')) {
+    traps.push(
+      lang === 'fa'
+        ? 'اختلاف ساعت بالای ۵ دقیقه باعث شکست Kerberos می‌شود؛ کلاینت‌ها باید به DNS داخلی دامین اشاره کنند.'
+        : 'Clock skew above 5 minutes breaks Kerberos TGTs; ensure DHCP assigns AD DNS rather than ISP DNS.'
+    );
+  }
+  if (traps.length === 0) {
+    traps.push(
+      lang === 'fa'
+        ? `قبل از تغییر روی محیط عملیاتی از وضعیت فعلی «${cleanTopic}» بکاپ یا Safe Mode بگیرید و لاگ‌ها را بررسی کنید.`
+        : `Verify baseline status and backup configs/Safe Mode before applying live "${cleanTopic}" changes.`
+    );
+  }
+
+  const suggestedTasks =
+    hits.length > 0
+      ? hits.slice(0, 2).map((h) =>
+          lang === 'fa'
+            ? `مرور و تمرین عملی: ${h.chapterTitle} (${h.courseCode})`
+            : `Review & lab practice: ${h.chapterTitle} (${h.courseCode})`
+        )
+      : [
+          lang === 'fa'
+            ? `ایجاد یادداشت جامع برای «${cleanTopic}» در کتابخانه`
+            : `Create structured study note for "${cleanTopic}" in Library`,
+        ];
+
+  return {
+    topic: cleanTopic,
+    matchedHits: hits,
+    keyCommands: keyCommands.slice(0, 6),
+    traps,
+    suggestedTasks,
+  };
+}
+
 export function sanitizeVault(raw: unknown, fallback: MindPlaceVault): MindPlaceVault {
   if (!raw || typeof raw !== 'object') return fallback;
   const candidate = raw as Partial<MindPlaceVault>;
@@ -526,30 +771,42 @@ export function sanitizeVault(raw: unknown, fallback: MindPlaceVault): MindPlace
 
   const books: CourseBook[] = candidate.books
     .filter((b): b is CourseBook => Boolean(b && typeof b.id === 'string' && typeof b.title === 'string'))
-    .map((b) => ({
-      id: b.id,
-      courseCode: normalizeCourseCode(b.courseCode || 'GENERAL'),
-      title: b.title,
-      category: b.category || 'GENERAL KNOWLEDGE',
-      color: b.color || '#1c3d5a',
-      description: b.description || '',
-      chapters: Array.isArray(b.chapters)
-        ? b.chapters
-            .filter((c): c is NoteChapter => Boolean(c && typeof c.id === 'string' && typeof c.title === 'string'))
-            .map((c) => ({
-              id: c.id,
-              title: c.title,
-              summary: c.summary || '',
-              content: c.content || '',
-              tags: Array.isArray(c.tags) ? c.tags : extractConcepts(`${c.title} ${c.content}`),
-              commands: Array.isArray(c.commands) ? c.commands : [],
-              terminalDemo: c.terminalDemo,
-              updatedAt: c.updatedAt || new Date().toISOString(),
-            }))
-        : [],
-    }));
+    .map((b) => {
+      const code = normalizeCourseCode(b.courseCode || 'GENERAL');
+      return {
+        id: b.id,
+        courseCode: code,
+        title: b.title,
+        category: normalizeBookCategory(b.category, code),
+        color: b.color || '#1c3d5a',
+        description: b.description || '',
+        chapters: Array.isArray(b.chapters)
+          ? b.chapters
+              .filter((c): c is NoteChapter => Boolean(c && typeof c.id === 'string' && typeof c.title === 'string'))
+              .map((c) => ({
+                id: c.id,
+                title: c.title,
+                summary: c.summary || '',
+                content: c.content || '',
+                tags: Array.isArray(c.tags) ? c.tags : extractConcepts(`${c.title} ${c.content}`),
+                commands: Array.isArray(c.commands) ? c.commands : [],
+                terminalDemo: c.terminalDemo,
+                updatedAt: c.updatedAt || new Date().toISOString(),
+              }))
+          : [],
+      };
+    });
 
   if (books.length === 0) return fallback;
+
+  // Ensure legacy vaults without Miscellaneous Notes get book_misc cleanly appended once
+  const hasMiscBook = books.some((b) => b.id === 'book_misc' || b.courseCode === 'MISC');
+  if (!hasMiscBook) {
+    const seedMisc = fallback.books.find((b) => b.id === 'book_misc');
+    if (seedMisc) {
+      books.push(seedMisc);
+    }
+  }
 
   const pins: BoardPin[] = Array.isArray(candidate.pins)
     ? candidate.pins
@@ -563,18 +820,62 @@ export function sanitizeVault(raw: unknown, fallback: MindPlaceVault): MindPlace
           subtitle: p.subtitle,
           type: p.type || 'clue',
           cardStyle: p.cardStyle || 'polaroid',
-          posX: typeof p.posX === 'number' ? clamp(p.posX, -2.0, 2.0) : 0,
-          posY: typeof p.posY === 'number' ? clamp(p.posY, -0.82, 0.78) : 0,
+          posX: typeof p.posX === 'number' ? clamp(p.posX, -2.35, 2.35) : 0,
+          posY: typeof p.posY === 'number' ? clamp(p.posY, -0.85, 0.8) : 0,
           tilt: typeof p.tilt === 'number' ? p.tilt : 0,
           tags: Array.isArray(p.tags) ? p.tags : [],
           links: Array.isArray(p.links) ? p.links : [],
         }))
     : [];
 
+  const validDrawers = new Set(['credentials', 'topologies', 'configs', 'classified']);
+  const cabinetRecords: CabinetRecord[] = Array.isArray(candidate.cabinetRecords)
+    ? candidate.cabinetRecords
+        .filter((r): r is CabinetRecord => Boolean(r && typeof r.id === 'string' && typeof r.title === 'string'))
+        .map((r) => ({
+          id: r.id,
+          drawer: validDrawers.has(r.drawer) ? r.drawer : 'classified',
+          courseCode: normalizeCourseCode(r.courseCode || 'GENERAL'),
+          title: r.title,
+          classification: r.classification || 'OPERATIONAL',
+          secretMode: Boolean(r.secretMode),
+          content: r.content || '',
+          tags: Array.isArray(r.tags) ? r.tags : [],
+          updatedAt: r.updatedAt || new Date().toISOString(),
+        }))
+    : fallback.cabinetRecords;
+
+  const tasks: BoardTask[] = Array.isArray(candidate.tasks)
+    ? candidate.tasks
+        .filter((t): t is BoardTask => Boolean(t && typeof t.id === 'string' && typeof t.title === 'string'))
+        .map((t) => ({
+          id: t.id,
+          title: t.title,
+          done: Boolean(t.done),
+          priority: t.priority === 'high' ? 'high' : 'normal',
+          courseCode: t.courseCode ? normalizeCourseCode(t.courseCode) : 'FREE',
+          createdAt: t.createdAt || new Date().toISOString(),
+        }))
+    : fallback.tasks;
+
+  const rawSec = candidate.security as Partial<VaultSecurity> | null | undefined;
+  const security: VaultSecurity | null =
+    rawSec && typeof rawSec.saltHex === 'string' && typeof rawSec.hashHex === 'string' && rawSec.hashHex.length > 0
+      ? {
+          saltHex: rawSec.saltHex,
+          hashHex: rawSec.hashHex,
+          lockCabinet: rawSec.lockCabinet !== false,
+          lockMisc: Boolean(rawSec.lockMisc),
+        }
+      : null;
+
   return {
     version: typeof candidate.version === 'number' ? candidate.version : fallback.version,
     books,
     pins,
+    cabinetRecords,
+    tasks,
+    security,
   };
 }
 

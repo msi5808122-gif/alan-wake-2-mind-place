@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   analyzeAndCategorizeNote,
+  classifyCabinetRecord,
   discoverAiCourseBridges,
   semanticVaultQuery,
 } from './server/geminiService.ts';
@@ -79,6 +80,26 @@ async function startServer() {
       const err = error as Error & { statusCode?: number; status?: number };
       const status = err.statusCode || err.status || 500;
       res.status(status).json({ error: err.message || 'Cross-course AI linking failed.' });
+    }
+  });
+
+  app.post('/api/ai/classify-cabinet', async (req, res) => {
+    try {
+      const { title, content, preferredCourse } = req.body ?? {};
+      if (!title || !content) {
+        res.status(400).json({ error: 'Both record title and content are required.' });
+        return;
+      }
+      const result = await classifyCabinetRecord({
+        title: String(title),
+        content: String(content),
+        preferredCourse: preferredCourse ? String(preferredCourse) : undefined,
+      });
+      res.json(result);
+    } catch (error) {
+      const err = error as Error & { statusCode?: number; status?: number };
+      const status = err.statusCode || err.status || 500;
+      res.status(status).json({ error: err.message || 'Filing cabinet classification failed.' });
     }
   });
 

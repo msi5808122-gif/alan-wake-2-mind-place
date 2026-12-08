@@ -1,8 +1,26 @@
+export type AppLang = 'en' | 'fa';
+
 export type PinType = 'clue' | 'key_insight' | 'question' | 'cross_link';
 
 export type CardStyle = 'polaroid' | 'index_card' | 'sticky_note';
 
-export type CameraView = 'room' | 'board' | 'bookshelf' | 'desk';
+export type CameraView = 'room' | 'board' | 'bookshelf' | 'desk' | 'cabinet';
+
+export type CabinetDrawerId = 'credentials' | 'topologies' | 'configs' | 'classified';
+
+export type CabinetClassification = 'OPERATIONAL' | 'CONFIDENTIAL' | 'RESTRICTED' | 'TOP SECRET';
+
+export interface CabinetRecord {
+  id: string;
+  drawer: CabinetDrawerId;
+  courseCode: string;
+  title: string;
+  classification: CabinetClassification;
+  secretMode?: boolean;
+  content: string;
+  tags: string[];
+  updatedAt: string;
+}
 
 export interface NoteChapter {
   id: string;
@@ -48,13 +66,33 @@ export interface BoardPin {
   links: PinThreadLink[];
 }
 
+export interface BoardTask {
+  id: string;
+  title: string;
+  done: boolean;
+  priority: 'normal' | 'high';
+  courseCode: string;
+  createdAt: string;
+}
+
+export interface VaultSecurity {
+  saltHex: string;
+  hashHex: string;
+  lockCabinet: boolean;
+  lockMisc: boolean;
+}
+
 export interface MindPlaceVault {
   version: number;
   books: CourseBook[];
   pins: BoardPin[];
+  cabinetRecords: CabinetRecord[];
+  tasks: BoardTask[];
+  security?: VaultSecurity | null;
 }
 
 export interface SearchHit {
+  kind?: 'chapter' | 'cabinet' | 'task';
   bookId: string;
   courseCode: string;
   bookTitle: string;

@@ -211,3 +211,46 @@ ${catalogText}`;
   const text = (response.text ?? '{}').trim();
   return JSON.parse(text);
 }
+
+export async function classifyCabinetRecord(input: {
+  title: string;
+  content: string;
+  preferredCourse?: string;
+}) {
+  const ai = getGeminiClient();
+  const prompt = `You are the Filing Cabinet Archivist in Alan Wake 2: Mind Place.
+Classify this operational/classified study record into the proper Filing Cabinet drawer:
+- drawer: one of "credentials" | "topologies" | "configs" | "classified"
+- classification: one of "OPERATIONAL" | "CONFIDENTIAL" | "RESTRICTED" | "TOP SECRET"
+- secretMode: boolean (true if it contains passwords, keys, fingerprints, tokens, or secrets)
+- courseCode: normalized course code (CCNA, MTCNA, MCSA, LINUX+, or short uppercase code)
+- tags: up to 5 lowercase technical tags
+
+Preferred course: ${input.preferredCourse || 'Auto-detect'}
+Title: ${input.title}
+Content:
+${input.content}`;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-4-hydrogen',
+    contents: prompt,
+    config: {
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          drawer: { type: Type.STRING },
+          classification: { type: Type.STRING },
+          secretMode: { type: Type.BOOLEAN },
+          courseCode: { type: Type.STRING },
+          tags: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: ['drawer', 'classification', 'secretMode', 'courseCode', 'tags'],
+      },
+    },
+  });
+
+  const text = (response.text ?? '{}').trim();
+  return JSON.parse(text);
+}

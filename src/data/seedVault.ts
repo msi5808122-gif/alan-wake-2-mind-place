@@ -7,7 +7,7 @@ export const MIND_PLACE_SEED: MindPlaceVault = {
       id: 'book_ccna',
       courseCode: 'CCNA',
       title: 'CCNA 200-301 // ENTERPRISE NETWORKING',
-      category: 'ROUTING, SWITCHING & INFRASTRUCTURE',
+      category: 'NETWORKING & ROUTING',
       color: '#1c3d5a',
       description: 'Cisco Enterprise Layer 2 switching, OSPF routing, ACLs, NAT, and IPv4/IPv6 addressing architecture.',
       chapters: [
@@ -91,7 +91,7 @@ Variable Length Subnet Masking (VLSM) prevents wasted IP space across point-to-p
       id: 'book_mtcna',
       courseCode: 'MTCNA',
       title: 'MIKROTIK MTCNA // ROUTEROS OPERATIONS',
-      category: 'ROUTEROS FIREWALL, BRIDGE & TUNNELS',
+      category: 'NETWORKING & ROUTING',
       color: '#782323',
       description: 'MikroTik RouterOS v7 administration: Bridge VLAN filtering, Stateful Firewall, NAT, OSPF, DHCP, and queues.',
       chapters: [
@@ -166,7 +166,7 @@ RouterOS includes a built-in DHCP server, caching DNS resolver, and hardware-acc
       id: 'book_mcsa',
       courseCode: 'MCSA',
       title: 'MICROSOFT MCSA // WINDOWS SERVER CORE',
-      category: 'IDENTITY, ACTIVE DIRECTORY & DNS',
+      category: 'SYSTEMS & IDENTITY',
       color: '#593b21',
       description: 'Windows Server Active Directory DS, Kerberos, DNS/DHCP integration, Group Policy (GPO), and storage permissions.',
       chapters: [
@@ -241,7 +241,7 @@ When accessing files over the network via SMB, Windows evaluates **Share permiss
       id: 'book_linux_plus',
       courseCode: 'LINUX+',
       title: 'COMPTIA LINUX+ [XK0-005] // SYSTEMS & KERNEL',
-      category: 'KERNEL, SYSTEMD & NETFILTER',
+      category: 'LINUX & SECURITY',
       color: '#1f4d2b',
       description: 'Enterprise Linux kernel tuning, LVM storage, systemd services, POSIX/SUID security, and Netfilter networking.',
       chapters: [
@@ -309,6 +309,45 @@ Linux **Netfilter** (\`iptables\` / \`nftables\`) powers packet filtering and NA
 ### Key Practices
 - \`ip link add link eth0 name eth0.10 type vlan id 10\` creates **802.1Q** tagged subinterfaces compatible with CCNA trunks.
 - Enforce key-only \`sshd\` authentication and audit **SUID** (\`4000\`), **SGID** (\`2000\`), and **Sticky Bit** (\`1000\` on \`/tmp\`).`,
+        },
+      ],
+    },
+    {
+      id: 'book_misc',
+      courseCode: 'MISC',
+      title: 'MISCELLANEOUS NOTES // SPECIAL FIELD PAD',
+      category: 'MISCELLANEOUS NOTES',
+      color: '#442a59',
+      description: 'Dedicated notebook for special personal notes, emergency checklists, and cross-topic tips outside regular courses.',
+      chapters: [
+        {
+          id: 'misc_quick_ops',
+          title: '1. Emergency Network & System Troubleshooting Checklist',
+          summary: 'Step-by-step triage path from Layer 1 link state to DNS, firewall, and Kerberos NTP drift.',
+          tags: ['troubleshooting', 'dns', 'firewall', 'ntp', 'misc'],
+          commands: ['show interfaces status', '/ip route print', 'systemctl --failed'],
+          terminalDemo: 'show interfaces status',
+          updatedAt: '2025-02-25T09:00:00Z',
+          content: `# 1. Emergency Troubleshooting Checklist
+
+Whenever a service or user loses connectivity, verify in order:
+1. **Layer 1 & 2**: Port status (\`show interfaces status\`), duplex/speed, and 802.1Q VLAN tags.
+2. **Layer 3 & Gateway**: Ping default gateway and check routes (\`show ip route\` / \`/ip route print\`).
+3. **DNS & Firewall**: Test \`nslookup\` / \`Resolve-DnsName\` and inspect firewall/ACL hit counters.
+4. **Time Drift (NTP)**: Verify system clock before debugging Kerberos, AD join, or IPsec tunnels.`,
+        },
+        {
+          id: 'misc_special_notes',
+          title: '2. Personal Tips, Snippets & Special Reminders',
+          summary: 'Freeform notebook for personal reminders, custom ideas, and daily special notes.',
+          tags: ['misc', 'notes', 'personal', 'tips'],
+          commands: [],
+          updatedAt: '2025-02-25T10:00:00Z',
+          content: `# 2. Personal Miscellaneous & Special Notes
+
+Use this dedicated volume for notes that sit outside a single certification:
+- Click **+ Add Topic / Chapter** at any time to store new special notes here.
+- Every entry is indexed automatically in global search so you can pull it up in seconds.`,
         },
       ],
     },
@@ -484,4 +523,96 @@ Linux **Netfilter** (\`iptables\` / \`nftables\`) powers packet filtering and NA
       links: [],
     },
   ],
+  cabinetRecords: [
+    {
+      id: 'cab_cred_ssh',
+      drawer: 'credentials',
+      courseCode: 'LINUX+',
+      title: 'Bastion SSH Ed25519 Fingerprint & Key Policy',
+      classification: 'CONFIDENTIAL',
+      secretMode: true,
+      content: 'SHA256:k9mP4xV8q2Lz0nR7wT1yB6cF3dH5jN8aE2sU9gW4vM0\nPort: 2222 (Key-only, AllowUsers netops)\nFallback Break-Glass Account: fbc-admin (hardware token)',
+      tags: ['ssh', 'security', 'linux', 'credentials'],
+      updatedAt: '2025-02-24T18:00:00Z',
+    },
+    {
+      id: 'cab_cred_wireguard',
+      drawer: 'credentials',
+      courseCode: 'MTCNA',
+      title: 'Site-to-Site WireGuard Tunnel Pre-Shared Secret',
+      classification: 'TOP SECRET',
+      secretMode: true,
+      content: 'Peer HQ-CCR2004 <-> Branch-RB5009\nEndpoint: 198.51.100.14:51820\nAllowedIPs: 10.10.0.0/16, 172.16.40.0/24\nKeepalive: 25s | MTU: 1420',
+      tags: ['vpn', 'ipsec', 'routeros', 'mtcna'],
+      updatedAt: '2025-02-24T18:10:00Z',
+    },
+    {
+      id: 'cab_topo_vlan',
+      drawer: 'topologies',
+      courseCode: 'CCNA',
+      title: 'Bright Falls Campus Subnet & VLAN Allocation Matrix',
+      classification: 'OPERATIONAL',
+      secretMode: false,
+      content: 'VLAN 10 (CORP_DATA): 10.10.10.0/24 — GW .1\nVLAN 20 (SERVERS_AD): 10.10.20.0/24 — GW .1 (DC01=.5, DC02=.6)\nVLAN 30 (LINUX_LAB): 10.10.30.0/24 — GW .1\nVLAN 99 (NATIVE_MGMT): 10.10.99.0/24 — Trunk Native',
+      tags: ['vlan', 'subnetting', 'cidr', 'dhcp'],
+      updatedAt: '2025-02-24T18:20:00Z',
+    },
+    {
+      id: 'cab_cfg_ospf',
+      drawer: 'configs',
+      courseCode: 'MTCNA',
+      title: 'Cisco <-> MikroTik OSPF Area 0 Interop Template',
+      classification: 'OPERATIONAL',
+      secretMode: false,
+      content: 'Cisco IOS:\nrouter ospf 1\n router-id 1.1.1.1\n network 10.0.13.0 0.0.0.3 area 0\n\nMikroTik RouterOS v7:\n/routing ospf instance add name=default router-id=2.2.2.2\n/routing ospf area add name=backbone area-id=0.0.0.0 instance=default\n/routing ospf interface-template add area=backbone networks=10.0.13.0/30',
+      tags: ['ospf', 'routing', 'ccna', 'mtcna'],
+      updatedAt: '2025-02-24T18:30:00Z',
+    },
+    {
+      id: 'cab_cls_audit',
+      drawer: 'classified',
+      courseCode: 'MCSA',
+      title: 'AD Kerberos Golden Ticket & NTP Skew Post-Mortem',
+      classification: 'RESTRICTED',
+      secretMode: false,
+      content: 'Incident #312: Linux SSSD nodes failed Kerberos TGT renewal after 6-minute NTP drift.\nResolution: Point all Cisco/MikroTik/Linux/MCSA hosts to internal Stratum-1 NTP (10.10.20.5) and verify with klist / chronyc tracking.',
+      tags: ['kerberos', 'active-directory', 'systemd', 'security'],
+      updatedAt: '2025-02-24T18:45:00Z',
+    },
+  ],
+  tasks: [
+    {
+      id: 'task_switch_user',
+      title: 'Review Cisco Switch local user & SSH privilege 15 setup',
+      done: false,
+      priority: 'high',
+      courseCode: 'CCNA',
+      createdAt: '2025-02-25T08:00:00Z',
+    },
+    {
+      id: 'task_ospf_timers',
+      title: 'Verify OSPF Area 0 Hello/Dead timers between Cisco & MikroTik',
+      done: true,
+      priority: 'normal',
+      courseCode: 'MTCNA',
+      createdAt: '2025-02-25T08:15:00Z',
+    },
+    {
+      id: 'task_ad_ntp',
+      title: 'Check Stratum-1 NTP clock sync for Kerberos & Linux SSSD',
+      done: false,
+      priority: 'normal',
+      courseCode: 'MCSA',
+      createdAt: '2025-02-25T08:30:00Z',
+    },
+    {
+      id: 'task_cabinet_lock',
+      title: 'Set a custom passcode on Classified Filing Cabinet',
+      done: false,
+      priority: 'high',
+      courseCode: 'MISC',
+      createdAt: '2025-02-25T08:45:00Z',
+    },
+  ],
+  security: null,
 };
